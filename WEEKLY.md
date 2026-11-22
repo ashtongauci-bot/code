@@ -65,7 +65,7 @@ clear message, and push to the same branch.
 - [x] Rock breaking and vibration: protecting neighbouring homes on Illawarra sites
 - [x] How to read a dilapidation report (with a sample defect schedule explained)
 - [x] Should a neighbour let the builder's engineer inspect their home?
-- [ ] Dilapidation reports for strata buildings next to a development
+- [x] Dilapidation reports for strata buildings next to a development
 - [ ] Crack widths explained: hairline, fine, moderate and severe
 - [ ] Dilapidation reports for road, drainage and civil works
 - [ ] Mine subsidence districts in the Illawarra and what they mean for building nearby
@@ -104,7 +104,7 @@ Alternate between Sydney and Wollongong/Illawarra each week (Ash covers both equ
 - [x] Ryde and Hunters Hill (areas/ryde) — sydney
 - [x] Thirroul and the Northern Suburbs (areas/northern-suburbs-wollongong) — illawarra
 - [x] Liverpool and Fairfield (areas/liverpool) — sydney
-- [ ] Wollongong CBD (areas/wollongong-cbd) — illawarra
+- [x] Wollongong CBD (areas/wollongong-cbd) — illawarra
 - [ ] Hills District: Castle Hill, Kellyville, Norwest (areas/hills-district) — sydney
 - [ ] Shell Cove (areas/shell-cove) — illawarra
 - [ ] City of Sydney: Surry Hills, Redfern, Alexandria (areas/city-of-sydney) — sydney
@@ -134,3 +134,4 @@ published and what people in the area search for) and carry on.
 - 2026-11-01 — Weekly: article "Rock breaking and vibration on Illawarra sites", Ryde and Hunters Hill area page; internal links from Kiama, Wollongong, pool article and home page (article) and North Shore, Parramatta, Inner West and Sydney hub FAQ (area); Ryde and Hunters Hill added to site.json area_served.
 - 2026-11-08 — Weekly: article "How to read a dilapidation report" (with illustrative sample defect schedule; new responsive table styles, css_version 7), Thirroul and the Northern Suburbs area page; internal links from home, what-is, pre-vs-post and neighbour-cracks articles (article) and Wollongong, Dapto and rock breaking article (area); Thirroul and Bulli added to site.json area_served.
 - 2026-11-15 — Weekly: article "Should a neighbour let the builder's engineer inspect their home?", Liverpool and Fairfield area page; internal links from home FAQ, what-is and neighbour-cracks articles (article) and Parramatta, Canterbury-Bankstown, Macarthur and Sydney hub FAQ (area); Liverpool and Fairfield added to site.json area_served.
+- 2026-11-23 — Weekly: article "Dilapidation reports for strata buildings next to a development", Wollongong CBD and North Wollongong area page; internal links from demolition article, Sydney hub, St George and Wollongong (article) and Wollongong, Dapto, Thirroul/northern suburbs and the strata article (area); North Wollongong added to site.json area_served.
