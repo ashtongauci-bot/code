@@ -67,7 +67,7 @@ clear message, and push to the same branch.
 - [x] Should a neighbour let the builder's engineer inspect their home?
 - [x] Dilapidation reports for strata buildings next to a development
 - [x] Crack widths explained: hairline, fine, moderate and severe
-- [ ] Dilapidation reports for road, drainage and civil works
+- [x] Dilapidation reports for road, drainage and civil works
 - [ ] Mine subsidence districts in the Illawarra and what they mean for building nearby
 - [ ] Dilapidation reports for duplex and dual occupancy builds
 - [ ] Party walls in terraces: what gets inspected and why
@@ -106,7 +106,7 @@ Alternate between Sydney and Wollongong/Illawarra each week (Ash covers both equ
 - [x] Liverpool and Fairfield (areas/liverpool) — sydney
 - [x] Wollongong CBD (areas/wollongong-cbd) — illawarra
 - [x] Hills District: Castle Hill, Kellyville, Norwest (areas/hills-district) — sydney
-- [ ] Shell Cove (areas/shell-cove) — illawarra
+- [x] Shell Cove (areas/shell-cove) — illawarra
 - [ ] City of Sydney: Surry Hills, Redfern, Alexandria (areas/city-of-sydney) — sydney
 - [ ] Albion Park (areas/albion-park) — illawarra
 - [ ] Strathfield, Burwood and Canada Bay (areas/inner-west-strathfield) — sydney
@@ -136,3 +136,4 @@ published and what people in the area search for) and carry on.
 - 2026-11-15 — Weekly: article "Should a neighbour let the builder's engineer inspect their home?", Liverpool and Fairfield area page; internal links from home FAQ, what-is and neighbour-cracks articles (article) and Parramatta, Canterbury-Bankstown, Macarthur and Sydney hub FAQ (area); Liverpool and Fairfield added to site.json area_served.
 - 2026-11-23 — Weekly: article "Dilapidation reports for strata buildings next to a development", Wollongong CBD and North Wollongong area page; internal links from demolition article, Sydney hub, St George and Wollongong (article) and Wollongong, Dapto, Thirroul/northern suburbs and the strata article (area); North Wollongong added to site.json area_served.
 - 2026-11-30 — Weekly: article "Crack widths explained" (damage category table verified against CSIRO's 2024 guide reproducing AS 2870-2011 Table C1), Hills District area page (Castle Hill, Kellyville, Norwest, Bella Vista, Box Hill); internal links from home, how-to-read and neighbour-cracks articles (article) and Parramatta, Ryde and Sydney hub FAQ (area); Castle Hill, Kellyville and Bella Vista added to site.json area_served.
+- 2026-12-07 — Weekly: article "Dilapidation reports for road, drainage and civil works" (TfNSW property condition survey process and Roads vibration guideline references to BS 7385 / DIN 4150 verified this session), Shell Cove area page (The Waterfront, Shellharbour Village, Barrack Point; harbour construction and acid sulfate soil history verified from Frasers and a 2018 coastal conference paper); internal links from home, Dapto, demolition and rock breaking articles (article) and Shellharbour, Kiama, Dapto and rock breaking article (area); Shell Cove added to site.json area_served.
