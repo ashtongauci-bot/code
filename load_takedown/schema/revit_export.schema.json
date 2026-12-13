@@ -1,0 +1,544 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ltd/revit_export/0.1.0-draft",
+  "title": "Revit structural export for the load takedown app",
+  "description": "DRAFT v0.1.0 for review in Phase 1. One file per export. Geometry is written in Revit internal units (decimal feet, radians) exactly as the API returns it; the Python importer converts to SI in one place (ltd.units) and that conversion is unit-tested. Every element is keyed on Revit UniqueId. Raw parameters are kept alongside the interpreted fields so every number can be traced back to Revit.",
+  "type": "object",
+  "required": ["schema_version", "export", "units", "levels", "grids", "materials", "types", "elements"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "type": "string", "const": "0.1.0-draft" },
+
+    "export": {
+      "description": "Where and when this export came from. Used for provenance, staleness and change detection.",
+      "type": "object",
+      "required": ["exported_at_utc", "exporter", "revit", "document"],
+      "additionalProperties": false,
+      "properties": {
+        "exported_at_utc": { "type": "string", "format": "date-time" },
+        "exporter": {
+          "type": "object",
+          "required": ["name", "version"],
+          "properties": {
+            "name": { "type": "string", "description": "e.g. pyRevit extension name or add-in assembly name" },
+            "version": { "type": "string" }
+          }
+        },
+        "revit": {
+          "type": "object",
+          "required": ["version_name", "build"],
+          "properties": {
+            "version_name": { "type": "string", "description": "Application.VersionName" },
+            "build": { "type": "string", "description": "Application.VersionBuild" }
+          }
+        },
+        "document": {
+          "type": "object",
+          "required": ["title", "is_workshared"],
+          "properties": {
+            "title": { "type": "string" },
+            "path_hash": { "type": "string", "description": "SHA-256 of the central/local path, so moves are detected without storing the path" },
+            "is_workshared": { "type": "boolean" },
+            "central_model_path_hash": { "type": ["string", "null"] },
+            "project_number": { "type": ["string", "null"], "description": "ProjectInformation.Number" },
+            "survey_point_ft": { "$ref": "#/$defs/xyz" },
+            "project_base_point_ft": { "$ref": "#/$defs/xyz" },
+            "true_north_angle_rad": { "type": ["number", "null"] }
+          }
+        },
+        "scope": {
+          "description": "What the exporter was told to include. Lets the importer tell 'element deleted' apart from 'element filtered out'.",
+          "type": "object",
+          "properties": {
+            "phase": { "type": ["string", "null"] },
+            "design_option": { "type": ["string", "null"] },
+            "worksets_included": { "type": "array", "items": { "type": "string" } },
+            "categories_included": { "type": "array", "items": { "type": "string" } },
+            "include_linked_models": { "type": "boolean" }
+          }
+        }
+      }
+    },
+
+    "units": {
+      "type": "object",
+      "required": ["length", "angle"],
+      "additionalProperties": false,
+      "properties": {
+        "length": { "type": "string", "const": "ft", "description": "Revit internal length unit. Converted to m/mm on import." },
+        "angle": { "type": "string", "const": "rad" },
+        "force": { "type": "string", "const": "revit_internal", "description": "Revit internal force unit for any load element values. Converted to kN on import with UnitUtils-equivalent factors held in ltd.units." },
+        "density": { "type": "string", "const": "revit_internal" }
+      }
+    },
+
+    "levels": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["unique_id", "element_id", "name", "elevation_ft"],
+        "properties": {
+          "unique_id": { "type": "string" },
+          "element_id": { "type": "integer" },
+          "name": { "type": "string" },
+          "elevation_ft": { "type": "number", "description": "Level.Elevation (relative to the project base point)" },
+          "is_structural": { "type": ["boolean", "null"] },
+          "is_building_story": { "type": ["boolean", "null"] },
+          "parameters": { "$ref": "#/$defs/parameters" }
+        }
+      }
+    },
+
+    "grids": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["unique_id", "name", "curve"],
+        "properties": {
+          "unique_id": { "type": "string" },
+          "element_id": { "type": "integer" },
+          "name": { "type": "string" },
+          "curve": { "$ref": "#/$defs/curve" }
+        }
+      }
+    },
+
+    "materials": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["unique_id", "name", "material_class"],
+        "properties": {
+          "unique_id": { "type": "string" },
+          "element_id": { "type": "integer" },
+          "name": { "type": "string" },
+          "material_class": { "type": "string", "description": "Revit material class string, e.g. Concrete, Metal" },
+          "structural_asset": {
+            "description": "Values as read from the structural asset, raw. The app never assumes a density; if missing it is flagged.",
+            "type": ["object", "null"],
+            "properties": {
+              "name": { "type": "string" },
+              "behavior": { "type": ["string", "null"] },
+              "density_internal": { "type": ["number", "null"] },
+              "concrete_compression_internal": { "type": ["number", "null"] },
+              "youngs_modulus_internal": { "type": ["number", "null"] }
+            }
+          },
+          "parameters": { "$ref": "#/$defs/parameters" }
+        }
+      }
+    },
+
+    "types": {
+      "description": "Family types / system types used by exported elements (column sections, beam sections, floor and wall build-ups).",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["unique_id", "category", "family_name", "type_name"],
+        "properties": {
+          "unique_id": { "type": "string" },
+          "element_id": { "type": "integer" },
+          "category": { "type": "string" },
+          "family_name": { "type": "string" },
+          "type_name": { "type": "string" },
+          "section": {
+            "description": "Interpreted section, if the exporter could read one. Null means the app must ask the engineer.",
+            "type": ["object", "null"],
+            "properties": {
+              "shape": { "enum": ["rectangular", "circular", "steel_catalogue", "other"] },
+              "b_ft": { "type": ["number", "null"] },
+              "d_ft": { "type": ["number", "null"] },
+              "diameter_ft": { "type": ["number", "null"] },
+              "catalogue_name": { "type": ["string", "null"] },
+              "source_parameters": { "type": "array", "items": { "type": "string" }, "description": "Names of the parameters the dimensions were read from" }
+            }
+          },
+          "layers": {
+            "description": "Compound structure layers for floors, walls and roofs (CompoundStructure).",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["function", "thickness_ft"],
+              "properties": {
+                "function": { "type": "string", "description": "Structure, Substrate, Finish1, Finish2, Membrane, ThermalOrAir" },
+                "thickness_ft": { "type": "number" },
+                "material_unique_id": { "type": ["string", "null"] },
+                "is_structural_material": { "type": ["boolean", "null"] }
+              }
+            }
+          },
+          "parameters": { "$ref": "#/$defs/parameters" }
+        }
+      }
+    },
+
+    "elements": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/element" }
+    },
+
+    "loads": {
+      "description": "Revit structural load elements (area, line, point), if the template uses them as the loading plan.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/load_element" }
+    },
+
+    "load_cases_revit": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["unique_id", "name"],
+        "properties": {
+          "unique_id": { "type": "string" },
+          "name": { "type": "string" },
+          "nature": { "type": ["string", "null"] },
+          "category": { "type": ["string", "null"] }
+        }
+      }
+    },
+
+    "linked_models": {
+      "description": "Linked models (architectural in particular) used for load inference.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/linked_model" }
+    },
+
+    "warnings": {
+      "description": "Anything the exporter could not read or interpret. Shown to the engineer on import; never dropped.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["code", "message"],
+        "properties": {
+          "code": { "type": "string" },
+          "message": { "type": "string" },
+          "unique_id": { "type": ["string", "null"] }
+        }
+      }
+    }
+  },
+
+  "$defs": {
+    "xyz": {
+      "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3
+    },
+
+    "curve": {
+      "description": "Line or arc. Arcs carry a mid point so they can be rebuilt without tessellation loss.",
+      "type": "object",
+      "required": ["kind", "start", "end"],
+      "properties": {
+        "kind": { "enum": ["line", "arc", "other_tessellated"] },
+        "start": { "$ref": "#/$defs/xyz" },
+        "end": { "$ref": "#/$defs/xyz" },
+        "mid": { "$ref": "#/$defs/xyz" },
+        "points": { "type": "array", "items": { "$ref": "#/$defs/xyz" }, "description": "Only for other_tessellated" }
+      }
+    },
+
+    "loop": {
+      "description": "Closed boundary loop, as an ordered list of curves.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/curve" },
+      "minItems": 1
+    },
+
+    "parameters": {
+      "description": "Raw Revit parameters: name -> {value, storage, unit type id}. Kept for traceability and for engineer-defined parameters (e.g. exposure class, FRL, concrete grade).",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["storage"],
+        "properties": {
+          "storage": { "enum": ["Double", "Integer", "String", "ElementId", "None"] },
+          "value": {},
+          "display": { "type": ["string", "null"], "description": "AsValueString(), for the engineer to read" },
+          "spec_type_id": { "type": ["string", "null"] },
+          "is_shared": { "type": ["boolean", "null"] },
+          "guid": { "type": ["string", "null"] }
+        }
+      }
+    },
+
+    "level_ref": {
+      "type": "object",
+      "required": ["level_unique_id", "offset_ft"],
+      "properties": {
+        "level_unique_id": { "type": "string" },
+        "offset_ft": { "type": "number" }
+      }
+    },
+
+    "element_common": {
+      "type": "object",
+      "required": ["unique_id", "element_id", "category", "type_unique_id"],
+      "properties": {
+        "unique_id": { "type": "string", "description": "Revit UniqueId. Primary key for identity mapping into ETABS/RAM/RCC." },
+        "element_id": { "type": "integer" },
+        "category": { "type": "string" },
+        "type_unique_id": { "type": ["string", "null"] },
+        "structural_material_unique_id": { "type": ["string", "null"] },
+        "workset": { "type": ["string", "null"] },
+        "phase_created": { "type": ["string", "null"] },
+        "phase_demolished": { "type": ["string", "null"] },
+        "design_option": { "type": ["string", "null"] },
+        "is_structural": { "type": ["boolean", "null"] },
+        "host_level_unique_id": { "type": ["string", "null"] },
+        "volume_ft3": { "type": ["number", "null"], "description": "From element geometry; used for self-weight with the material density" },
+        "analytical": {
+          "description": "Associated analytical element (Revit 2023+ AnalyticalMember / AnalyticalPanel), if any.",
+          "type": ["object", "null"],
+          "properties": {
+            "unique_id": { "type": "string" },
+            "curve": { "$ref": "#/$defs/curve" },
+            "outer_loop": { "$ref": "#/$defs/loop" },
+            "inner_loops": { "type": "array", "items": { "$ref": "#/$defs/loop" } },
+            "releases": { "type": ["object", "null"] }
+          }
+        },
+        "mesh": {
+          "description": "Optional triangulated solid for display only. Never used for calculations.",
+          "type": ["object", "null"],
+          "properties": {
+            "vertices": { "type": "array", "items": { "$ref": "#/$defs/xyz" } },
+            "triangles": { "type": "array", "items": { "type": "array", "items": { "type": "integer" }, "minItems": 3, "maxItems": 3 } }
+          }
+        },
+        "parameters": { "$ref": "#/$defs/parameters" }
+      }
+    },
+
+    "element": {
+      "oneOf": [
+        { "$ref": "#/$defs/column" },
+        { "$ref": "#/$defs/framing" },
+        { "$ref": "#/$defs/floor" },
+        { "$ref": "#/$defs/wall" },
+        { "$ref": "#/$defs/opening" },
+        { "$ref": "#/$defs/stair" },
+        { "$ref": "#/$defs/foundation" },
+        { "$ref": "#/$defs/other" }
+      ]
+    },
+
+    "column": {
+      "allOf": [
+        { "$ref": "#/$defs/element_common" },
+        {
+          "type": "object",
+          "required": ["kind", "base", "top", "axis"],
+          "properties": {
+            "kind": { "const": "column" },
+            "base": { "$ref": "#/$defs/level_ref" },
+            "top": { "$ref": "#/$defs/level_ref" },
+            "axis": { "$ref": "#/$defs/curve", "description": "Location curve (vertical or slanted)" },
+            "rotation_rad": { "type": "number" },
+            "is_slanted": { "type": "boolean" }
+          }
+        }
+      ]
+    },
+
+    "framing": {
+      "allOf": [
+        { "$ref": "#/$defs/element_common" },
+        {
+          "type": "object",
+          "required": ["kind", "curve"],
+          "properties": {
+            "kind": { "const": "framing" },
+            "structural_usage": { "type": ["string", "null"], "description": "Girder, Joist, Purlin, Brace, Other, ... as Revit reports it" },
+            "curve": { "$ref": "#/$defs/curve" },
+            "reference_level_unique_id": { "type": ["string", "null"] },
+            "start_offset_ft": { "type": ["number", "null"] },
+            "end_offset_ft": { "type": ["number", "null"] },
+            "z_justification": { "type": ["string", "null"] },
+            "y_justification": { "type": ["string", "null"] },
+            "cross_section_rotation_rad": { "type": ["number", "null"] },
+            "is_transfer": { "type": ["boolean", "null"], "description": "Only if a project parameter says so. Otherwise the engine detects transfers itself." }
+          }
+        }
+      ]
+    },
+
+    "floor": {
+      "description": "Floors, structural slabs, roofs used as slabs, slab edges are not separate. Drop panels and thickenings are separate floor elements or tagged by parameter; the importer reports which.",
+      "allOf": [
+        { "$ref": "#/$defs/element_common" },
+        {
+          "type": "object",
+          "required": ["kind", "outer_loop", "top_elevation_ft", "thickness_ft"],
+          "properties": {
+            "kind": { "const": "floor" },
+            "subkind": { "enum": ["slab", "drop_panel", "thickening", "roof", "ramp", "unknown"] },
+            "outer_loop": { "$ref": "#/$defs/loop" },
+            "inner_loops": { "type": "array", "items": { "$ref": "#/$defs/loop" }, "description": "Holes cut in the sketch" },
+            "top_elevation_ft": { "type": "number" },
+            "thickness_ft": { "type": "number" },
+            "is_sloped": { "type": "boolean" },
+            "span_direction": { "type": ["object", "null"], "description": "From a span direction symbol, if placed. Never inferred by the exporter.", "properties": { "vector": { "$ref": "#/$defs/xyz" } } }
+          }
+        }
+      ]
+    },
+
+    "wall": {
+      "allOf": [
+        { "$ref": "#/$defs/element_common" },
+        {
+          "type": "object",
+          "required": ["kind", "location_line", "base", "top", "thickness_ft"],
+          "properties": {
+            "kind": { "const": "wall" },
+            "location_line": { "$ref": "#/$defs/curve" },
+            "location_line_justification": { "type": ["string", "null"] },
+            "base": { "$ref": "#/$defs/level_ref" },
+            "top": { "anyOf": [ { "$ref": "#/$defs/level_ref" }, { "type": "object", "required": ["unconnected_height_ft"], "properties": { "unconnected_height_ft": { "type": "number" } } } ] },
+            "thickness_ft": { "type": "number" },
+            "is_curtain": { "type": "boolean" },
+            "profile_loops": { "type": "array", "items": { "$ref": "#/$defs/loop" }, "description": "Elevation profile if the wall is edited; holes are separate openings" },
+            "inserts": { "type": "array", "items": { "type": "string" }, "description": "UniqueIds of doors/windows/openings hosted in the wall" }
+          }
+        }
+      ]
+    },
+
+    "opening": {
+      "allOf": [
+        { "$ref": "#/$defs/element_common" },
+        {
+          "type": "object",
+          "required": ["kind", "opening_type", "loop"],
+          "properties": {
+            "kind": { "const": "opening" },
+            "opening_type": { "enum": ["shaft", "floor_opening", "wall_opening", "door", "window", "void_family"] },
+            "host_unique_id": { "type": ["string", "null"] },
+            "loop": { "$ref": "#/$defs/loop" },
+            "base": { "$ref": "#/$defs/level_ref" },
+            "top": { "$ref": "#/$defs/level_ref" },
+            "purpose": { "type": ["string", "null"], "description": "lift, stair, services, ... from a parameter if present; never guessed" }
+          }
+        }
+      ]
+    },
+
+    "stair": {
+      "allOf": [
+        { "$ref": "#/$defs/element_common" },
+        {
+          "type": "object",
+          "required": ["kind", "base", "top"],
+          "properties": {
+            "kind": { "const": "stair" },
+            "base": { "$ref": "#/$defs/level_ref" },
+            "top": { "$ref": "#/$defs/level_ref" },
+            "footprint_loops": { "type": "array", "items": { "$ref": "#/$defs/loop" } },
+            "supports": { "type": "array", "items": { "type": "string" }, "description": "UniqueIds of elements the stair is modelled as bearing on, if determinable" }
+          }
+        }
+      ]
+    },
+
+    "foundation": {
+      "allOf": [
+        { "$ref": "#/$defs/element_common" },
+        {
+          "type": "object",
+          "required": ["kind"],
+          "properties": {
+            "kind": { "const": "foundation" },
+            "subkind": { "enum": ["isolated", "strip", "raft", "pile", "pile_cap", "unknown"] },
+            "outer_loop": { "$ref": "#/$defs/loop" },
+            "location": { "$ref": "#/$defs/xyz" }
+          }
+        }
+      ]
+    },
+
+    "other": {
+      "description": "Generic models, lift cores modelled as families, plant, planters etc. Exported so they are visible; the engineer classifies them.",
+      "allOf": [
+        { "$ref": "#/$defs/element_common" },
+        {
+          "type": "object",
+          "required": ["kind"],
+          "properties": {
+            "kind": { "const": "other" },
+            "bounding_box_ft": { "type": "object", "properties": { "min": { "$ref": "#/$defs/xyz" }, "max": { "$ref": "#/$defs/xyz" } } }
+          }
+        }
+      ]
+    },
+
+    "load_element": {
+      "type": "object",
+      "required": ["unique_id", "load_kind", "load_case_unique_id"],
+      "properties": {
+        "unique_id": { "type": "string" },
+        "element_id": { "type": "integer" },
+        "load_kind": { "enum": ["area", "line", "point"] },
+        "load_case_unique_id": { "type": "string" },
+        "is_hosted": { "type": "boolean" },
+        "host_unique_id": { "type": ["string", "null"] },
+        "loops": { "type": "array", "items": { "$ref": "#/$defs/loop" } },
+        "curve": { "$ref": "#/$defs/curve" },
+        "point": { "$ref": "#/$defs/xyz" },
+        "force_vectors_internal": { "type": "array", "items": { "$ref": "#/$defs/xyz" }, "description": "Raw force vector(s) in Revit internal units; converted on import" },
+        "moment_vectors_internal": { "type": "array", "items": { "$ref": "#/$defs/xyz" } },
+        "comment": { "type": ["string", "null"] },
+        "parameters": { "$ref": "#/$defs/parameters" }
+      }
+    },
+
+    "linked_model": {
+      "type": "object",
+      "required": ["link_instance_unique_id", "title", "transform"],
+      "properties": {
+        "link_instance_unique_id": { "type": "string" },
+        "link_type_name": { "type": "string" },
+        "title": { "type": "string" },
+        "discipline_guess": { "type": ["string", "null"], "description": "From file name only; the engineer confirms the discipline" },
+        "is_loaded": { "type": "boolean" },
+        "transform": {
+          "description": "Link instance total transform into host coordinates (origin + basis vectors, feet).",
+          "type": "object",
+          "required": ["origin", "basis_x", "basis_y", "basis_z"],
+          "properties": {
+            "origin": { "$ref": "#/$defs/xyz" },
+            "basis_x": { "$ref": "#/$defs/xyz" },
+            "basis_y": { "$ref": "#/$defs/xyz" },
+            "basis_z": { "$ref": "#/$defs/xyz" }
+          }
+        },
+        "levels": { "type": "array", "items": { "type": "object", "properties": { "unique_id": { "type": "string" }, "name": { "type": "string" }, "elevation_ft": { "type": "number" } } } },
+        "rooms": {
+          "description": "Rooms or spaces, with boundary loops in LINK coordinates (the importer applies the transform).",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["unique_id", "name", "number", "level_unique_id", "boundary_loops"],
+            "properties": {
+              "unique_id": { "type": "string" },
+              "is_space": { "type": "boolean" },
+              "name": { "type": "string" },
+              "number": { "type": "string" },
+              "department": { "type": ["string", "null"] },
+              "occupancy": { "type": ["string", "null"] },
+              "level_unique_id": { "type": "string" },
+              "area_ft2": { "type": ["number", "null"] },
+              "boundary_loops": { "type": "array", "items": { "$ref": "#/$defs/loop" } },
+              "boundary_location": { "type": "string", "description": "SpatialElementBoundaryLocation used: Finish, Center, CoreBoundary, CoreCenter" },
+              "parameters": { "$ref": "#/$defs/parameters" }
+            }
+          }
+        },
+        "floors": { "type": "array", "items": { "type": "object", "description": "Architectural floors (finishes, build-ups): unique_id, type_unique_id, level, outer_loop, inner_loops", "additionalProperties": true } },
+        "walls": { "type": "array", "items": { "type": "object", "description": "Architectural walls (partitions, facade): unique_id, type_unique_id, location_line, base, top, is_curtain, function", "additionalProperties": true } },
+        "roofs": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
+        "equipment": { "type": "array", "items": { "type": "object", "description": "Plant / mechanical equipment / planters: unique_id, category, family, type, location, bounding box, parameters", "additionalProperties": true } },
+        "types": { "type": "array", "items": { "type": "object", "description": "Same shape as top-level types (incl. layers)", "additionalProperties": true } },
+        "materials": { "type": "array", "items": { "type": "object", "additionalProperties": true } }
+      }
+    }
+  }
+}

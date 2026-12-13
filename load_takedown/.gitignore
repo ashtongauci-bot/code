@@ -1,0 +1,19 @@
+# Machine-specific inventory output
+tools/software_inventory.json
+
+# Client models and results: never commit
+*.rvt
+*.rfa
+*.edb
+*.EDB
+*.e2k
+*.$et
+*.cpt
+*.ifc
+tests/fixtures/
+projects/
+
+__pycache__/
+*.pyc
+.venv/
+node_modules/
