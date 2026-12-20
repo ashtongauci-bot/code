@@ -69,7 +69,7 @@ clear message, and push to the same branch.
 - [x] Crack widths explained: hairline, fine, moderate and severe
 - [x] Dilapidation reports for road, drainage and civil works
 - [x] Mine subsidence districts in the Illawarra and what they mean for building nearby
-- [ ] Dilapidation reports for duplex and dual occupancy builds
+- [x] Dilapidation reports for duplex and dual occupancy builds
 - [ ] Party walls in terraces: what gets inspected and why
 - [ ] Basement excavation and dewatering: risks to neighbouring properties
 - [ ] Dilapidation reports for granny flats and secondary dwellings
@@ -108,7 +108,7 @@ Alternate between Sydney and Wollongong/Illawarra each week (Ash covers both equ
 - [x] Hills District: Castle Hill, Kellyville, Norwest (areas/hills-district) — sydney
 - [x] Shell Cove (areas/shell-cove) — illawarra
 - [x] City of Sydney: Surry Hills, Redfern, Alexandria (areas/city-of-sydney) — sydney
-- [ ] Albion Park (areas/albion-park) — illawarra
+- [x] Albion Park (areas/albion-park) — illawarra
 - [ ] Strathfield, Burwood and Canada Bay (areas/inner-west-strathfield) — sydney
 - [ ] Figtree and Unanderra (areas/figtree) — illawarra
 - [ ] Penrith and Blue Mountains foothills (areas/penrith) — sydney
@@ -138,3 +138,4 @@ published and what people in the area search for) and carry on.
 - 2026-11-30 — Weekly: article "Crack widths explained" (damage category table verified against CSIRO's 2024 guide reproducing AS 2870-2011 Table C1), Hills District area page (Castle Hill, Kellyville, Norwest, Bella Vista, Box Hill); internal links from home, how-to-read and neighbour-cracks articles (article) and Parramatta, Ryde and Sydney hub FAQ (area); Castle Hill, Kellyville and Bella Vista added to site.json area_served.
 - 2026-12-07 — Weekly: article "Dilapidation reports for road, drainage and civil works" (TfNSW property condition survey process and Roads vibration guideline references to BS 7385 / DIN 4150 verified this session), Shell Cove area page (The Waterfront, Shellharbour Village, Barrack Point; harbour construction and acid sulfate soil history verified from Frasers and a 2018 coastal conference paper); internal links from home, Dapto, demolition and rock breaking articles (article) and Shellharbour, Kiama, Dapto and rock breaking article (area); Shell Cove added to site.json area_served.
 - 2026-12-14 — Weekly: article "Mine subsidence districts in the Illawarra region" (district list, approvals under EP&A Act s4.46 integrated development, and Coal Mine Subsidence Compensation Act 2017 compensation verified from Subsidence Advisory NSW this session; official list has no Illawarra/Wollongong district, nearest are Appin, Wilton, Bargo, Picton, South Campbelltown), City of Sydney area page (Surry Hills, Redfern, Waterloo, Alexandria; Waterloo renewal figures from Homes NSW, Botany Sands from the Waterloo South geotechnical study); Wollongong page subsidence sentence corrected; internal links from Wollongong, Macarthur, rock breaking and crack widths articles (article) and Inner West, Eastern Suburbs and Sydney hub FAQ (area); Surry Hills, Redfern, Waterloo and Alexandria added to site.json area_served.
+- 2026-12-21 — Weekly: article "Dilapidation reports for duplex and dual occupancy builds" (Low and Mid-Rise Housing Policy stage 1 start date 1 July 2024, statewide R2 dual occupancy permissibility and Low Rise Housing Diversity Code complying pathway verified from NSW Planning this session), Albion Park area page (Albion Park, Albion Park Rail, Tullimbar, Yellow Rock; Terry's Meadows/1887 railway history, Shellharbour Airport ownership and 2021 terminal, M1 extension Yallah–Oak Flats with 210 m Macquarie Rivulet bridge, and the draft Macquarie Rivulet Floodplain Risk Management Study verified this session); internal links from Canterbury-Bankstown, Sutherland Shire, Shellharbour, Dapto and what-is article (article) and Shellharbour, Shell Cove, Kiama and Dapto (area); Albion Park and Albion Park Rail added to site.json area_served.
